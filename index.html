@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inicio de Transacción Webpay</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome para íconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding-top: 20px;
+        }
+        .card {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border: none;
+            margin-bottom: 20px;
+        }
+        .card-header {
+            background-color: #0d6efd;
+            color: white;
+            font-weight: bold;
+        }
+        .request-card .card-header {
+            background-color: #198754;
+        }
+        .response-card .card-header {
+            background-color: #0dcaf0;
+        }
+        .endpoint-info {
+            background-color: #e9ecef;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .btn-primary {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+            padding: 10px 20px;
+            font-weight: bold;
+        }
+        .btn-primary:hover {
+            background-color: #0b5ed7;
+            border-color: #0a58ca;
+        }
+        .btn-success {
+            background-color: #198754;
+            border-color: #198754;
+        }
+        .form-label {
+            font-weight: 500;
+        }
+        .json-view {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .loader {
+            display: none;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #0d6efd;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        .status-pending {
+            background-color: #ffc107;
+        }
+        .status-success {
+            background-color: #198754;
+        }
+        .status-error {
+            background-color: #dc3545;
+        }
+        .footer {
+            margin-top: 30px;
+            padding: 15px 0;
+            border-top: 1px solid #dee2e6;
+            color: #6c757d;
+            text-align: center;
+        }
+        .hidden-form {
+            display: none;
+        }
+        .redirect-info {
+            background-color: #e7f4ff;
+            border-left: 4px solid #0d6efd;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 0 5px 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <!-- Header -->
+                <header class="text-center mb-5">
+                    <h1 class="display-5 fw-bold text-primary">
+                        <i class="fas fa-credit-card me-2"></i>Inicio de Transacción Webpay
+                    </h1>
+                    <p class="lead">Esta página permite iniciar una transacción con Webpay Plus enviando una solicitud al endpoint del BFF (Backend for Frontend).</p>
+                </header>
+
+                <!-- Endpoint Info -->
+                <div class="endpoint-info mb-4">
+                    <h5 class="fw-bold mb-3">
+                        <i class="fas fa-server me-2"></i>Endpoint de la API
+                    </h5>
+                    <div class="d-flex align-items-center">
+                        <span class="badge bg-danger me-2">POST</span>
+                        <code class="fs-5">http://localhost:8282/bff/init-transaction</code>
+                    </div>
+                </div>
+
+                <!-- Formulario para enviar la solicitud -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <i class="fas fa-paper-plane me-2"></i>Configurar y Enviar Solicitud
+                    </div>
+                    <div class="card-body">
+                        <form id="transactionForm">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="buy_order" class="form-label">Buy Order</label>
+                                    <input type="text" class="form-control" id="buy_order" value="ordenCompra12345678" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="session_id" class="form-label">Session ID</label>
+                                    <input type="text" class="form-control" id="session_id" value="sesion1234557545" required>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="amount" class="form-label">Amount</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" class="form-control" id="amount" value="10000" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="return_url" class="form-label">Return URL</label>
+                                    <input type="url" class="form-control" id="return_url" value="http://www.comercio.cl/webpay/retorno" required>
+                                </div>
+                            </div>
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                                <button type="button" class="btn btn-secondary me-md-2" id="resetBtn">
+                                    <i class="fas fa-redo me-1"></i>Restablecer Valores
+                                </button>
+                                <button type="submit" class="btn btn-primary" id="submitBtn">
+                                    <i class="fas fa-paper-plane me-1"></i>Enviar Solicitud
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Request Section -->
+                <div class="card request-card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="fas fa-paper-plane me-2"></i>Solicitud (Request)
+                        </div>
+                        <div id="requestStatus">
+                            <span class="status-indicator status-pending"></span>
+                            <span class="status-text">Pendiente</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-subtitle mb-2 text-muted">Payload enviado al endpoint:</h6>
+                        <div class="json-view" id="requestJson">
+                            {
+  "buy_order": "ordenCompra12345678",
+  "session_id": "sesion1234557545",
+  "amount": 10000,
+  "return_url": "http://www.comercio.cl/webpay/retorno"
+}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loader -->
+                <div class="loader" id="loader"></div>
+
+                <!-- Response Section -->
+                <div class="card response-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="fas fa-reply me-2"></i>Respuesta (Response)
+                        </div>
+                        <div id="responseStatus">
+                            <span class="status-indicator status-pending"></span>
+                            <span class="status-text">Esperando solicitud</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-subtitle mb-2 text-muted">Respuesta del servidor:</h6>
+                        <div class="json-view" id="responseJson">
+                            // La respuesta aparecerá aquí después de enviar la solicitud
+                        </div>
+                        
+                        <!-- Formulario oculto para redirigir a Webpay -->
+                        <form id="webpayRedirectForm" class="hidden-form" method="POST" action="">
+                            <input type="hidden" name="token_ws" id="token_ws_input">
+                        </form>
+                        
+                        <!-- Botón para redirigir a Webpay (se muestra solo si hay respuesta exitosa) -->
+                        <div class="mt-4 text-center" id="redirectButton" style="display: none;">
+                            <div class="redirect-info mb-3 text-start">
+                                <h6 class="fw-bold">
+                                    <i class="fas fa-info-circle me-2"></i>Información importante
+                                </h6>
+                                <p class="mb-0">Al hacer clic en "Redirigir a Webpay", se enviará automáticamente el token como un campo hidden con nombre <code>token_ws</code> mediante un formulario POST a la URL de Webpay.</p>
+                            </div>
+                            
+                            <p class="text-success fw-bold mb-3">
+                                <i class="fas fa-check-circle me-2"></i>¡Transacción iniciada exitosamente!
+                            </p>
+                            
+                            <div class="mb-3">
+                                <strong>Token:</strong>
+                                <div class="alert alert-secondary mt-1 mb-3 py-2">
+                                    <code id="tokenValue" class="text-break"></code>
+                                </div>
+                            </div>
+                            
+                            <button type="button" class="btn btn-success btn-lg" id="webpayRedirectBtn">
+                                <i class="fas fa-external-link-alt me-2"></i>Redirigir a Webpay
+                            </button>
+                            
+                            <div class="mt-3">
+                                <small class="text-muted">URL de destino: <span id="webpayUrl" class="text-primary"></span></small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Información adicional -->
+                <div class="alert alert-info mt-4">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-info-circle me-2"></i>Notas importantes
+                    </h5>
+                    <ul class="mb-0">
+                        <li>Este formulario envía una solicitud POST al endpoint del BFF que debe estar ejecutándose en <code>http://localhost:8282</code>.</li>
+                        <li>El BFF se encarga de comunicarse con Transbank para obtener el token y URL de la transacción.</li>
+                        <li>Al redirigir a Webpay, el token se envía automáticamente como campo hidden <code>token_ws</code> mediante POST.</li>
+                        <li>Asegúrate de que el servidor BFF esté en ejecución antes de enviar la solicitud.</li>
+                    </ul>
+                </div>
+
+                <!-- Footer -->
+                <div class="footer">
+                    <p>Prueba de integración Webpay Plus - BFF (Backend for Frontend)</p>
+                    <p class="small">
+                        <i class="fas fa-code me-1"></i>Esta página utiliza Bootstrap 5 para el diseño y Fetch API para las solicitudes HTTP.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Elementos del DOM
+        const transactionForm = document.getElementById('transactionForm');
+        const requestJson = document.getElementById('requestJson');
+        const responseJson = document.getElementById('responseJson');
+        const loader = document.getElementById('loader');
+        const submitBtn = document.getElementById('submitBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const requestStatus = document.getElementById('requestStatus');
+        const responseStatus = document.getElementById('responseStatus');
+        const redirectButton = document.getElementById('redirectButton');
+        const webpayRedirectBtn = document.getElementById('webpayRedirectBtn');
+        const tokenValue = document.getElementById('tokenValue');
+        const webpayUrl = document.getElementById('webpayUrl');
+        const webpayRedirectForm = document.getElementById('webpayRedirectForm');
+        const tokenWsInput = document.getElementById('token_ws_input');
+
+        // Valores por defecto
+        const defaultValues = {
+            buy_order: "ordenCompra12345678",
+            session_id: "sesion1234557545",
+            amount: 10000,
+            return_url: "http://www.comercio.cl/webpay/retorno"
+        };
+
+        // Variables para almacenar la respuesta
+        let currentToken = "";
+        let currentWebpayUrl = "";
+
+        // Actualizar el request JSON cuando cambian los valores del formulario
+        function updateRequestJson() {
+            const buyOrder = document.getElementById('buy_order').value;
+            const sessionId = document.getElementById('session_id').value;
+            const amount = document.getElementById('amount').value;
+            const returnUrl = document.getElementById('return_url').value;
+            
+            const requestData = {
+                buy_order: buyOrder,
+                session_id: sessionId,
+                amount: parseInt(amount),
+                return_url: returnUrl
+            };
+            
+            requestJson.textContent = JSON.stringify(requestData, null, 2);
+        }
+
+        // Restablecer valores por defecto
+        resetBtn.addEventListener('click', function() {
+            document.getElementById('buy_order').value = defaultValues.buy_order;
+            document.getElementById('session_id').value = defaultValues.session_id;
+            document.getElementById('amount').value = defaultValues.amount;
+            document.getElementById('return_url').value = defaultValues.return_url;
+            updateRequestJson();
+            
+            // Reset response
+            responseJson.textContent = "// La respuesta aparecerá aquí después de enviar la solicitud";
+            redirectButton.style.display = 'none';
+            
+            // Reset status indicators
+            updateStatus(requestStatus, 'pending', 'Pendiente');
+            updateStatus(responseStatus, 'pending', 'Esperando solicitud');
+            
+            // Limpiar variables
+            currentToken = "";
+            currentWebpayUrl = "";
+        });
+
+        // Actualizar indicadores de estado
+        function updateStatus(element, status, text) {
+            const indicator = element.querySelector('.status-indicator');
+            const statusText = element.querySelector('.status-text');
+            
+            // Remover todas las clases de estado
+            indicator.classList.remove('status-pending', 'status-success', 'status-error');
+            
+            // Aplicar nueva clase de estado
+            if (status === 'pending') {
+                indicator.classList.add('status-pending');
+            } else if (status === 'success') {
+                indicator.classList.add('status-success');
+            } else if (status === 'error') {
+                indicator.classList.add('status-error');
+            }
+            
+            // Actualizar texto
+            statusText.textContent = text;
+        }
+
+        // Función para redirigir a Webpay usando formulario POST con token_ws como campo hidden
+        function redirectToWebpay() {
+            if (!currentToken || !currentWebpayUrl) {
+                alert('No hay token o URL de Webpay disponible');
+                return;
+            }
+            
+            // Configurar el formulario oculto
+            tokenWsInput.value = currentToken;
+            webpayRedirectForm.action = currentWebpayUrl;
+            
+            // Enviar el formulario automáticamente
+            webpayRedirectForm.submit();
+        }
+
+        // Enviar la solicitud al endpoint
+        transactionForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Obtener datos del formulario
+            const buyOrder = document.getElementById('buy_order').value;
+            const sessionId = document.getElementById('session_id').value;
+            const amount = document.getElementById('amount').value;
+            const returnUrl = document.getElementById('return_url').value;
+            
+            const requestData = {
+                buy_order: buyOrder,
+                session_id: sessionId,
+                amount: parseInt(amount),
+                return_url: returnUrl
+            };
+            
+            // Mostrar loader y actualizar estado
+            loader.style.display = 'block';
+            submitBtn.disabled = true;
+            updateStatus(requestStatus, 'pending', 'Enviando...');
+            updateStatus(responseStatus, 'pending', 'Esperando respuesta...');
+            
+            try {
+                // Enviar solicitud al endpoint
+                const response = await fetch('http://localhost:8282/bff/init-transaction', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                // Ocultar loader
+                loader.style.display = 'none';
+                submitBtn.disabled = false;
+                
+                // Actualizar estado de la solicitud
+                updateStatus(requestStatus, 'success', 'Enviado exitosamente');
+                
+                // Procesar respuesta
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // Mostrar respuesta formateada
+                    responseJson.textContent = JSON.stringify(data, null, 2);
+                    updateStatus(responseStatus, 'success', 'Recibido exitosamente');
+                    
+                    // Si la respuesta contiene token y URL, mostrar botón de redirección
+                    if (data.token && data.url) {
+                        currentToken = data.token;
+                        currentWebpayUrl = data.url;
+                        
+                        // Mostrar información
+                        tokenValue.textContent = data.token;
+                        webpayUrl.textContent = data.url;
+                        redirectButton.style.display = 'block';
+                    }
+                } else {
+                    // Manejar errores HTTP
+                    const errorText = await response.text();
+                    responseJson.textContent = `Error ${response.status}: ${errorText}`;
+                    updateStatus(responseStatus, 'error', `Error ${response.status}`);
+                }
+            } catch (error) {
+                // Manejar errores de red
+                console.error('Error:', error);
+                loader.style.display = 'none';
+                submitBtn.disabled = false;
+                responseJson.textContent = `Error de conexión: ${error.message}`;
+                updateStatus(requestStatus, 'error', 'Error de conexión');
+                updateStatus(responseStatus, 'error', 'No recibido');
+            }
+        });
+
+        // Configurar el botón de redirección a Webpay
+        webpayRedirectBtn.addEventListener('click', redirectToWebpay);
+
+        // Actualizar el JSON de request cuando cambian los campos
+        document.getElementById('buy_order').addEventListener('input', updateRequestJson);
+        document.getElementById('session_id').addEventListener('input', updateRequestJson);
+        document.getElementById('amount').addEventListener('input', updateRequestJson);
+        document.getElementById('return_url').addEventListener('input', updateRequestJson);
+
+        // Inicializar la página
+        updateRequestJson();
+    </script>
+</body>
+</html>
